@@ -1,6 +1,6 @@
 """Хэсэг B: Hypothesis — шинж чанарт суурилсан тестүүд (спецификацийг oracle болгоно)."""
 import pytest
-from hypothesis import given, strategies as st
+from hypothesis import given, settings, strategies as st
 
 import calc
 
@@ -86,6 +86,7 @@ def _valid(att, lab, q1, q2, ex):
             and 0 <= q2 <= 10 and 0 <= ex <= 30)
 
 
+@settings(max_examples=2000)
 @given(att=_wide, lab=_wide, q1=_wide, q2=_wide, ex=_wide)
 def test_total_score_contract(att, lab, q1, q2, ex):
     if _valid(att, lab, q1, q2, ex):
@@ -95,3 +96,17 @@ def test_total_score_contract(att, lab, q1, q2, ex):
     else:
         with pytest.raises(ValueError):
             calc.total_score(att, lab, q1, q2, ex)
+
+
+# 11. ТАЛБАР БҮРИЙН ЗААГ: бусад талбар хүчинтэй үед нэг талбарыг мужаас гаргавал ValueError
+# (бүгдийг зэрэг санамсаргүй үүсгэхээс хавьгүй найдвартай — заагийн алдааг тодорхой онилдог)
+_LIMITS = {"att": 10, "lab": 40, "quiz1": 10, "quiz2": 10, "exam": 30}
+
+
+@given(field=st.sampled_from(sorted(_LIMITS)), over=st.integers(min_value=1, max_value=20),
+       under=st.booleans())
+def test_total_score_single_field_out_of_range(field, over, under):
+    args = {k: 0 for k in _LIMITS}
+    args[field] = -over if under else _LIMITS[field] + over
+    with pytest.raises(ValueError):
+        calc.total_score(**args)
